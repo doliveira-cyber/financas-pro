@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,7 +16,7 @@
       --border: #334155;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 76px; }
     header {
       position: sticky; top: 0; z-index: 10;
       background: var(--panel); border-bottom: 1px solid var(--border);
@@ -30,16 +30,27 @@
     }
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: var(--accent); color: #052e16; border: none; }
-    button.danger { background: var(--danger); color: #fff; border: none; }
+    button.danger { background: var(--danger); color: #fff; border: none; padding: 6px 10px; }
     main { max-width: 1040px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
     .badge { font-size: 12px; color: var(--muted); }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .tabs {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 15;
+      background: var(--panel); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 12px;
+    }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 10px 8px; border-radius: 10px; font-size: 13px;
+    }
+    .tab-btn.active { background: var(--accent); color: #052e16; border: none; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; gap: 16px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .card h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
-    .val { font-size: 22px; font-weight: 700; }
+    .card h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+    .val { font-size: 21px; font-weight: 700; }
     .pos { color: var(--accent); }
     .neg { color: var(--danger); }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
     .bar-row { margin-bottom: 10px; }
     .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
     .bar-bg { height: 8px; background: var(--panel); border-radius: 999px; overflow: hidden; }
@@ -48,19 +59,36 @@
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
     .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--panel); }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 10px; font-size: 12px;
+    }
+    .chip button { background: none; border: none; color: var(--danger); padding: 0; font-size: 14px; }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,.65);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 25;
     }
     .modal-backdrop.open { display: flex; }
-    .modal { width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
+    .modal {
+      width: 100%; max-width: 440px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; gap: 10px;
+    }
+    @media (min-width: 768px) {
+      body { padding-bottom: 24px; }
+      .tabs {
+        position: static; max-width: 1040px; margin: 12px auto 0;
+        border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+      }
+    }
   </style>
 </head>
 <body>
   <header>
     <div>
       <strong>Finanças Pro</strong>
-      <div class="badge" id="statusBadge">Espaço: Pessoal · Local (este aparelho)</div>
+      <div class="badge" id="statusBadge">Espaço: Pessoal · Local</div>
     </div>
     <div class="controls">
       <select id="monthSelect" aria-label="Selecionar mês"></select>
@@ -69,19 +97,67 @@
     </div>
   </header>
 
-  <main>
-    <section class="kpis">
-      <div class="card"><h3>Receitas</h3><div class="val pos" id="kpiIncome">R$ 0,00</div></div>
-      <div class="card"><h3>Despesas</h3><div class="val neg" id="kpiExpense">R$ 0,00</div></div>
-      <div class="card"><h3>Saldo do período</h3><div class="val" id="kpiBalance">R$ 0,00</div></div>
-      <div class="card"><h3>Maior categoria</h3><div class="val" id="kpiTopCat" style="font-size:16px">—</div></div>
-    </section>
+  <nav class="tabs" aria-label="Navegação principal">
+    <button type="button" class="tab-btn active" data-tab="overview">Resumo</button>
+    <button type="button" class="tab-btn" data-tab="tx">Lançamentos</button>
+    <button type="button" class="tab-btn" data-tab="cadastros">Cadastros</button>
+  </nav>
 
-    <section class="grid-2">
+  <main>
+    <!-- ABA RESUMO -->
+    <section class="tab-panel active" data-panel="overview">
+      <div class="kpis">
+        <div class="card"><h3>Receitas</h3><div class="val pos" id="kpiIncome">R$ 0,00</div></div>
+        <div class="card"><h3>Despesas</h3><div class="val neg" id="kpiExpense">R$ 0,00</div></div>
+        <div class="card"><h3>Saldo do período</h3><div class="val" id="kpiBalance">R$ 0,00</div></div>
+        <div class="card"><h3>Maior categoria</h3><div class="val" id="kpiTopCat" style="font-size:16px">—</div></div>
+      </div>
+
       <div class="card">
         <h3>Onde estou gastando mais</h3>
         <div id="rankingBox"></div>
       </div>
+
+      <div class="card">
+        <h3>Uso dos cartões no período</h3>
+        <div id="cardsOverviewBox"></div>
+      </div>
+    </section>
+
+    <!-- ABA LANÇAMENTOS -->
+    <section class="tab-panel" data-panel="tx">
+      <div class="card">
+        <h3>Novo lançamento</h3>
+        <form id="txForm">
+          <select id="txType">
+            <option value="expense">Despesa</option>
+            <option value="income">Receita</option>
+          </select>
+          <input id="txDesc" placeholder="Descrição (ex: Mercado)" required />
+          <input id="txAmount" type="number" step="0.01" min="0.01" placeholder="Valor (R$)" required />
+          <input id="txDate" type="date" required />
+          <input id="txCat" list="catList" placeholder="Categoria" required />
+          <datalist id="catList"></datalist>
+          <select id="txCard"><option value="">Sem cartão</option></select>
+          <button class="primary" type="submit">Salvar</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Lançamentos do período</h3>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Autor</th><th>Valor</th><th></th></tr>
+            </thead>
+            <tbody id="txTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA CADASTROS -->
+    <section class="tab-panel" data-panel="cadastros">
       <div class="card">
         <h3>Cartões e limites</h3>
         <form id="cardForm" style="margin-bottom:10px">
@@ -89,43 +165,16 @@
           <input id="cardLimit" type="number" step="0.01" min="1" placeholder="Limite (R$)" required />
           <button class="primary" type="submit">+ Cartão</button>
         </form>
-        <div id="cardsBox"></div>
+        <div id="cardsManageBox"></div>
       </div>
-    </section>
 
-    <section class="card">
-      <h3>Novo lançamento</h3>
-      <form id="txForm">
-        <select id="txType">
-          <option value="expense">Despesa</option>
-          <option value="income">Receita</option>
-        </select>
-        <input id="txDesc" placeholder="Descrição (ex: Mercado)" required />
-        <input id="txAmount" type="number" step="0.01" min="0.01" placeholder="Valor (R$)" required />
-        <input id="txDate" type="date" required />
-        <input id="txCat" list="catList" placeholder="Categoria" required />
-        <datalist id="catList">
-          <option value="Alimentação">
-          <option value="Moradia">
-          <option value="Transporte">
-          <option value="Saúde">
-          <option value="Lazer">
-          <option value="Salário">
-        </datalist>
-        <select id="txCard"><option value="">Sem cartão</option></select>
-        <button class="primary" type="submit">Salvar</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <h3>Lançamentos do período</h3>
-      <div style="overflow-x:auto">
-        <table>
-          <thead>
-            <tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Autor</th><th>Valor</th><th></th></tr>
-          </thead>
-          <tbody id="txTable"></tbody>
-        </table>
+      <div class="card">
+        <h3>Categorias</h3>
+        <form id="catForm" style="margin-bottom:10px">
+          <input id="newCatName" placeholder="Nova categoria (ex: Educação)" required />
+          <button class="primary" type="submit">+ Categoria</button>
+        </form>
+        <div class="chip-list" id="catsBox"></div>
       </div>
     </section>
   </main>
@@ -141,7 +190,7 @@
         <option value="shared">Espaço Compartilhado (Código)</option>
       </select>
       <input id="spaceCode" placeholder="Código (ex: FAM-2026)" />
-      <div class="badge">Nota: sem backend configurado (ex.: Firebase/Supabase), os dados ficam salvos apenas no navegador deste aparelho.</div>
+      <div class="badge">Nota: sem backend configurado (ex.: Firebase/Supabase), os dados ficam salvos apenas neste aparelho.</div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button type="button" id="closeModalBtn">Cancelar</button>
         <button type="button" class="primary" id="saveProfileBtn">Aplicar</button>
@@ -151,6 +200,7 @@
 
   <script>
     const META_KEY = "financas_pro_meta_v1";
+    const DEFAULT_CATS = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Salário"];
     const fmt = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const today = new Date().toISOString().slice(0, 10);
 
@@ -165,18 +215,34 @@
       ? `financas_pro_ws_${(meta.code || "DEFAULT").trim().toUpperCase()}`
       : "financas_pro_personal";
 
-    const defaultState = () => ({ cards: [], transactions: [] });
+    const defaultState = () => ({ cards: [], categories: [...DEFAULT_CATS], transactions: [] });
     let state = loadState();
 
     function loadState() {
-      try { return JSON.parse(localStorage.getItem(dataKey())) || defaultState(); }
-      catch { return defaultState(); }
+      try {
+        const parsed = JSON.parse(localStorage.getItem(dataKey())) || defaultState();
+        if (!Array.isArray(parsed.categories) || !parsed.categories.length) {
+          parsed.categories = [...DEFAULT_CATS];
+        }
+        return parsed;
+      } catch {
+        return defaultState();
+      }
     }
     function saveMeta() { localStorage.setItem(META_KEY, JSON.stringify(meta)); }
     function saveState() { localStorage.setItem(dataKey(), JSON.stringify(state)); }
 
     const el = (id) => document.getElementById(id);
     el("txDate").value = today;
+
+    // Navegação por abas
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === target));
+      });
+    });
 
     function syncMonthOptions() {
       const months = new Set([today.slice(0, 7)]);
@@ -224,10 +290,11 @@
         </div>`;
       }).join("") : `<div class="badge">Sem despesas neste período.</div>`;
 
+      // Select e lista de cartões
       el("txCard").innerHTML = `<option value="">Sem cartão</option>` +
         state.cards.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
 
-      el("cardsBox").innerHTML = state.cards.length ? state.cards.map((c) => {
+      const cardsHtml = state.cards.length ? state.cards.map((c) => {
         const used = tx.filter((t) => t.type === "expense" && t.cardId === c.id).reduce((a, b) => a + b.amount, 0);
         const pct = c.limit ? Math.min(100, Math.round((used / c.limit) * 100)) : 0;
         return `<div class="bar-row">
@@ -236,6 +303,20 @@
         </div>`;
       }).join("") : `<div class="badge">Nenhum cartão cadastrado.</div>`;
 
+      el("cardsOverviewBox").innerHTML = cardsHtml;
+      el("cardsManageBox").innerHTML = state.cards.length ? state.cards.map((c) => `
+        <div class="bar-row" style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:6px">
+          <span>${c.name} <span class="badge">(${fmt(c.limit)})</span></span>
+          <button type="button" class="danger" onclick="removeCard('${c.id}')">×</button>
+        </div>`).join("") : `<div class="badge">Nenhum cartão cadastrado.</div>`;
+
+      // Datalist e chips de categorias
+      el("catList").innerHTML = state.categories.map((cat) => `<option value="${cat}">`).join("");
+      el("catsBox").innerHTML = state.categories.map((cat) => `
+        <span class="chip">${cat} <button type="button" onclick="removeCat('${cat.replace(/'/g, "\\'")}')">×</button></span>
+      `).join("");
+
+      // Tabela de lançamentos
       el("txTable").innerHTML = tx.length ? tx.map((t) => `
         <tr>
           <td>${t.date}</td>
@@ -251,18 +332,28 @@
       state.transactions = state.transactions.filter((t) => t.id !== id);
       saveState(); render();
     };
+    window.removeCard = (id) => {
+      state.cards = state.cards.filter((c) => c.id !== id);
+      saveState(); render();
+    };
+    window.removeCat = (cat) => {
+      state.categories = state.categories.filter((c) => c !== cat);
+      saveState(); render();
+    };
 
     el("monthSelect").onchange = (e) => { meta.selectedMonth = e.target.value; saveMeta(); render(); };
 
     el("txForm").onsubmit = (e) => {
       e.preventDefault();
+      const cat = el("txCat").value.trim() || "Geral";
+      if (!state.categories.includes(cat)) state.categories.push(cat);
       state.transactions.unshift({
         id: crypto.randomUUID(),
         type: el("txType").value,
         desc: el("txDesc").value.trim(),
         amount: Number(el("txAmount").value),
         date: el("txDate").value,
-        category: el("txCat").value.trim() || "Geral",
+        category: cat,
         cardId: el("txCard").value,
         author: meta.author
       });
@@ -273,6 +364,16 @@
       e.preventDefault();
       state.cards.push({ id: crypto.randomUUID(), name: el("cardName").value.trim(), limit: Number(el("cardLimit").value) });
       saveState(); e.target.reset(); render();
+    };
+
+    el("catForm").onsubmit = (e) => {
+      e.preventDefault();
+      const name = el("newCatName").value.trim();
+      if (name && !state.categories.includes(name)) {
+        state.categories.push(name);
+        saveState(); render();
+      }
+      e.target.reset();
     };
 
     el("seedBtn").onclick = () => {
